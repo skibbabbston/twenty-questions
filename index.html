@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twenty Questions · Play together</title>
+<meta name="theme-color" content="#101321">
+<style>
+:root{color-scheme:dark;--bg:#101321;--panel:#191e31;--panel2:#202740;--line:#303a57;--text:#f4f6ff;--muted:#a5aec7;--purple:#9b8cff;--cyan:#73e0d0;--red:#ff8294}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#34305c 0,transparent 48%),var(--bg);color:var(--text);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{border:0;cursor:pointer;font-weight:700;border-radius:13px;padding:12px 17px;color:#111426;background:linear-gradient(135deg,var(--purple),#b7aaff);transition:transform .15s,filter .15s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.answer{padding:8px 12px;font-size:14px}.yes{background:#b7f4d6}.no{background:#ffc0ca}.maybe{background:#ffe3a6}
+input{width:100%;border:1px solid var(--line);background:#111729;color:var(--text);padding:13px 14px;border-radius:12px;outline:none}input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9b8cff22}
+.wrap{width:min(760px,calc(100% - 32px));margin:0 auto;padding:42px 0 60px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--cyan));display:grid;place-items:center;color:#111426;font-size:20px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:46px}.tag{font-size:12px;color:var(--cyan);border:1px solid #73e0d044;background:#73e0d011;padding:6px 10px;border-radius:99px}
+h1{font-size:clamp(36px,7vw,58px);line-height:1.03;letter-spacing:-2px;margin:16px 0}h1 span{color:var(--purple)}.sub{color:var(--muted);max-width:540px;margin:0 auto 28px}.center{text-align:center}.panel{background:linear-gradient(180deg,#1c2238,#171c2d);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 60px #0003}.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.field{display:grid;gap:8px;margin:16px 0}.hint{font-size:13px;color:var(--muted)}.hidden{display:none!important}.roomtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.roomcode{font-size:22px;font-weight:850;letter-spacing:3px;color:var(--cyan)}.pill{font-size:12px;padding:6px 10px;border-radius:99px;background:#9b8cff20;color:#c8c0ff;border:1px solid #9b8cff44}
+.progress{height:8px;border-radius:99px;background:#303750;overflow:hidden;margin:10px 0 20px}.progress>div{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));width:0;transition:width .25s}
+.question{padding:14px 0;border-bottom:1px solid var(--line)}.question:last-child{border:0}.qrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.qnum{color:var(--muted);font-size:13px;min-width:28px}.qtext{flex:1}.response{font-size:12px;font-weight:800;white-space:nowrap}.pending{color:#ffe3a6}.answered{color:var(--cyan)}
+.askrow{display:flex;gap:9px;margin-top:16px}.askrow input{flex:1;min-width:0}.askrow button{white-space:nowrap}
+.notice{padding:12px 14px;border-radius:12px;background:#73e0d011;border:1px solid #73e0d033;color:#c7fff5;font-size:14px;margin:14px 0}.error{background:#ff829411;border-color:#ff829444;color:#ffc4cd}
+.answerbuttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.empty{color:var(--muted);text-align:center;padding:24px 10px}.foot{text-align:center;color:#7e88a4;font-size:12px;margin-top:24px}
+@media(max-width:560px){.wrap{padding-top:25px}.actions{grid-template-columns:1fr}.panel{padding:18px}.askrow{flex-direction:column}.roomtop{align-items:flex-start;flex-direction:column}header{margin-bottom:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><div class="logo">?</div> twenty questions</div><div class="tag">MULTIPLAYER · BETA</div></header>
+<main>
+<section id="home" class="center">
+  <div class="tag">ONE SECRET THING. TWENTY QUESTIONS.</div>
+  <h1>Think it.<br><span>Guess it.</span></h1>
+  <p class="sub">A classic guessing game for two people, wherever you are. Create a room, send the code, and see if they can figure it out.</p>
+  <div class="panel" style="max-width:510px;margin:auto;text-align:left">
+    <div class="field"><label for="nickname">Your name</label><input id="nickname" maxlength="20" placeholder="What should we call you?"></div>
+    <div class="actions"><button id="createBtn">Create a room</button><button class="secondary" id="showJoinBtn">Join a room</button></div>
+    <label class="hint" style="display:flex;align-items:center;gap:9px;margin-top:14px"><input id="publicRoom" type="checkbox" style="width:auto"> List this room publicly so anyone can find and join</label>
+    <div style="margin-top:18px"><button class="secondary" id="browseBtn" style="width:100%">Browse public rooms</button><div id="publicRooms" class="hidden"></div></div>
+    <div id="joinArea" class="hidden">
+      <div class="field"><label for="roomInput">Room code</label><input id="roomInput" maxlength="6" placeholder="e.g. K7P2QX" autocapitalize="characters"></div>
+      <button id="joinBtn" style="width:100%">Join game</button>
+    </div>
+    <p class="hint" style="margin:16px 0 0">No account needed. You'll need the room code from the other player.</p>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div class="roomtop"><div><div class="hint">ROOM CODE</div><div class="roomcode" id="roomCode">------</div></div><div class="pill" id="rolePill">PLAYER</div></div>
+  <div class="panel">
+    <div class="qrow"><div><strong id="gameTitle">Waiting for player…</strong><div class="hint" id="gameSubtitle">Share your room code to invite someone.</div></div><div class="pill" id="countPill">0 / 20</div></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div id="hostSecret" class="notice hidden"></div>
+    <div id="waiting" class="empty">Waiting for the other player to join…</div>
+    <div id="questions"></div>
+    <div id="hostReady" class="hidden"><div class="notice">Choose something in your head, then let the other player know you are ready.</div><button id="readyBtn">I’m ready</button></div>
+    <div id="hostControls" class="hidden">
+      <div class="notice">Your turn to answer. Choose the response that best fits the question.</div>
+      <div id="answerButtons" class="answerbuttons"></div>
+    </div>
+    <div id="guessControls" class="hidden">
+      <div class="field"><label for="questionInput">Ask a question</label><div class="askrow"><input id="questionInput" maxlength="180" placeholder="Is it something you can hold?"><button id="askBtn">Ask</button></div></div>
+      <div class="field"><label for="guessInput">Ready to guess?</label><div class="askrow"><input id="guessInput" maxlength="100" placeholder="I think it's…"><button class="secondary" id="guessBtn">Guess</button></div></div>
+      <div class="hint">A final guess uses one of your 20 turns.</div>
+    </div>
+    <div id="endControls" class="hidden">
+      <div class="notice" id="endMessage"></div>
+      <div class="hint" id="switchHint" style="margin:10px 0">Both players can choose to switch roles for the next round.</div>
+      <div class="actions"><button id="switchBtn" class="secondary">Switch roles</button><button id="rematchBtn">Play another round</button></div>
+    </div>
+  </div>
+  <div class="foot">Both players see updates live. Keep the secret answer to yourself!</div>
+</section>
+<div id="status" class="notice hidden" role="status"></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://vkzrvzpssfusleazymoy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_t3ZESY18yeXCpFWZc0_-kg_haxyxefA";
+const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+let db=null, channel=null, room=null, role=null, playerName="", state=null, poll=null, seenSwitchCount=0;
+const $ = id => document.getElementById(id);
+function showStatus(msg,error=false){$("status").textContent=msg;$("status").classList.remove("hidden");$("status").classList.toggle("error",error)}
+function clearStatus(){$("status").classList.add("hidden")}
+function code(){return Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%32]).join("")}
+function cleanName(){return ($("nickname").value.trim()||"Player").slice(0,20)}
+function setScreen(which){$("home").classList.toggle("hidden",which!=="home");$("game").classList.toggle("hidden",which!=="game")}
+function initDb(){if(!configured)throw new Error("This website needs your Supabase settings first. Follow SETUP.md in the project folder.");if(!db)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return db}
+async function createRoom(){
+ try{clearStatus();initDb();playerName=cleanName();room=code();role="host";
+ state={host_name:playerName,guest_name:null,questions:[],status:"waiting",winner:null,secret_set:false,is_public:$("publicRoom").checked,switch_count:0,switch_votes:{}};
+ const {error}=await db.from("twenty_questions_rooms").insert({room_code:room,state});
+ if(error)throw error;await enterRoom();
+ }catch(e){showStatus(e.message,true)}
+}
+async function joinRoom(){
+ try{clearStatus();initDb();playerName=cleanName();room=$("roomInput").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(room))throw new Error("Enter a valid 6-character room code.");
+ const {data,error}=await db.from("twenty_questions_rooms").select("state").eq("room_code",room).maybeSingle();
+ if(error)throw error;if(!data)throw new Error("That room wasn't found. Check the code and try again.");
+ if(data.state.guest_name)throw new Error("That room already has two players.");
+ role="guest";state={...data.state,guest_name:playerName};
+ const {error:upErr}=await db.from("twenty_questions_rooms").update({state}).eq("room_code",room);if(upErr)throw upErr;
+ await enterRoom();
+ }catch(e){showStatus(e.message,true)}
+}
+async function enterRoom(){
+ setScreen("game");$("roomCode").textContent=room;$("rolePill").textContent=role==="host"?"THINKING PLAYER":"GUESSING PLAYER";
+ seenSwitchCount=Number(state.switch_count||0);
+ if(channel)await db.removeChannel(channel);
+ channel=db.channel("room-"+room).on("postgres_changes",{event:"UPDATE",schema:"public",table:"twenty_questions_rooms",filter:"room_code=eq."+room},payload=>{state=payload.new.state;render()}).subscribe();
+ render();
+ poll=setInterval(async()=>{if(!room)return;const {data}=await db.from("twenty_questions_rooms").select("state").eq("room_code",room).maybeSingle();if(data){state=data.state;render()}},5000);
+}
+async function save(){const {error}=await db.from("twenty_questions_rooms").update({state}).eq("room_code",room);if(error)showStatus(error.message,true);else render()}
+function render(){
+ if(!state)return;const switchCount=Number(state.switch_count||0);if(switchCount>seenSwitchCount){role=role==="host"?"guest":"host";seenSwitchCount=switchCount;$("rolePill").textContent=role==="host"?"THINKING PLAYER":"GUESSING PLAYER";}const joined=!!state.guest_name,qs=state.questions||[],count=qs.length;
+ $("countPill").textContent=count+" / 20";$("progressBar").style.width=(count/20*100)+"%";
+ $("gameTitle").textContent=state.status==="finished"?"Round complete":joined?"You're connected!":"Waiting for player…";
+ $("gameSubtitle").textContent=joined?state.host_name+" is thinking of something. "+state.guest_name+" is guessing.":"Share the code above with your second player.";
+ $("waiting").classList.toggle("hidden",joined);
+ $("hostSecret").classList.toggle("hidden",role!=="host"||!joined);
+ if(role==="host"&&joined)$("hostSecret").textContent=state.secret_set?"Your secret answer is set. Keep it hidden!":"Think of your secret answer, then press “I'm ready” below.";
+ $("questions").innerHTML=qs.length?qs.map((q,i)=>`<div class="question"><div class="qrow"><span class="qnum">${i+1}.</span><span class="qtext">${escapeHtml(q.text)}</span><span class="response ${q.answer?"answered":"pending"}">${q.answer?escapeHtml(q.answer):"WAITING"}</span></div>${q.kind==="guess"?`<div class="hint" style="margin:6px 0 0 38px">Final guess</div>`:""}</div>`).join(""):'<div class="empty">Your questions will appear here.</div>';
+ $("hostControls").classList.toggle("hidden",role!=="host"||!joined||state.status==="finished"||!state.secret_set||!qs.some(q=>!q.answer));
+ $("guessControls").classList.toggle("hidden",role!=="guest"||!joined||state.status==="finished"||!state.secret_set||count>=20);
+ $("endControls").classList.toggle("hidden",state.status!=="finished");
+ if(state.status==="finished")$("endMessage").textContent=state.winner==="guest"?"Correct guess! "+state.guest_name+" figured it out.":"Round over. "+(state.winner==="host"?"The secret survived all 20 questions.":"The round has ended.");
+ const votes=state.switch_votes||{};$("switchBtn").disabled=!!votes[role];$("switchBtn").textContent=votes[role]?"You chose to switch":"Switch roles";$("switchHint").textContent=(votes.host?"Thinking player chose to switch. ":"")+(votes.guest?"Guessing player chose to switch. ":"")+"Both players must choose to switch.";
+ const pending=qs.findIndex(q=>!q.answer);
+ $("answerButtons").innerHTML=pending<0?"":`<button class="answer yes" onclick="answer(${pending},'Yes')">Yes</button><button class="answer no" onclick="answer(${pending},'No')">No</button><button class="answer maybe" onclick="answer(${pending},'Sometimes')">Sometimes</button><button class="answer secondary" onclick="answer(${pending},'I don’t know')">I don't know</button>`;
+ $("askBtn").disabled=count>=20||qs.some(q=>!q.answer);$("guessBtn").disabled=count>=20||qs.some(q=>!q.answer);
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function answer(i,a){if(role!=="host"||!state.questions[i]||state.questions[i].answer)return;state.questions[i].answer=a;await save()}
+async function ask(kind){
+ if(role!=="guest")return;const input=kind==="guess"?$("guessInput"):$("questionInput");const val=input.value.trim();if(!val)return;
+ if(state.questions.length>=20||state.questions.some(q=>!q.answer))return;
+ state.questions.push({text:val,kind,answer:null});input.value="";
+ if(kind==="guess")state.pendingGuess=state.questions.length-1;
+ await save();
+}
+async function ready(){
+ const secret=prompt("Choose your secret thing. Only you should see this.");
+ if(!secret||!secret.trim())return;
+ state.secret_set=true;state.secret_hash_note="The secret is kept by the thinking player and is not displayed to the guesser.";
+ // The answer is deliberately not stored in shared room data.
+ await save();
+ showStatus("You're ready! Keep your secret answer in mind.");
+}
+async function submitAnswer(i,a){
+ state.questions[i].answer=a;
+ if(state.questions[i].kind==="guess"){
+   const correct=confirm("Was that guess correct? Choose OK for correct, Cancel for not quite.");
+   if(correct){state.status="finished";state.winner="guest"}
+   else if(state.questions.length>=20){state.status="finished";state.winner="host"}
+ }
+ if(state.questions.length>=20&&state.status!=="finished"){state.status="finished";state.winner="host"}
+ await save();
+}
+async function rematch(){
+ if(role!=="host"){showStatus("Ask the thinking player to start the next round.",true);return}
+ state={...state,questions:[],status:"waiting",winner:null,secret_set:false,secret_hash_note:null,switch_votes:{}};await save();ready();
+}
+async function voteSwitch(){
+ if(!state||state.status!=="finished")return;
+ state.switch_votes={...(state.switch_votes||{}),[role]:true};
+ if(state.switch_votes.host&&state.switch_votes.guest){
+   const nextCount=Number(state.switch_count||0)+1;
+   state={...state,host_name:state.guest_name,guest_name:state.host_name,questions:[],status:"waiting",winner:null,secret_set:false,secret_hash_note:null,switch_votes:{},switch_count:nextCount};
+ }
+ await save();
+}
+async function browsePublicRooms(){
+ const box=$("publicRooms");box.classList.remove("hidden");box.innerHTML='<div class="empty">Looking for public rooms…</div>';
+ try{
+   initDb();const {data,error}=await db.from("twenty_questions_rooms").select("room_code,state").limit(100);
+   if(error)throw error;const rooms=(data||[]).filter(r=>r.state&&r.state.is_public&&!r.state.guest_name&&r.state.status==="waiting");
+   box.innerHTML=rooms.length?rooms.map(r=>'<div class="question qrow"><span class="qtext">'+escapeHtml(r.state.host_name||"Player")+'&#39;s room</span><button class="answer" data-room="'+escapeHtml(r.room_code)+'">Join</button></div>').join(""):'<div class="empty">No public rooms are open right now.</div>';
+   box.querySelectorAll("[data-room]").forEach(button=>button.onclick=()=>window.joinPublicRoom(button.dataset.room));
+ }catch(e){box.innerHTML='<div class="notice error">Could not list public rooms. Supabase must allow players to read room listings.</div>';}
+}
+$("createBtn").onclick=createRoom;$("showJoinBtn").onclick=()=> $("joinArea").classList.toggle("hidden");$("joinBtn").onclick=joinRoom;
+$("askBtn").onclick=()=>ask("question");$("guessBtn").onclick=()=>ask("guess");$("rematchBtn").onclick=rematch;
+$("switchBtn").onclick=voteSwitch;$("browseBtn").onclick=browsePublicRooms;
+$("roomInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6));
+window.answer=(i,a)=>submitAnswer(i,a);
+window.joinPublicRoom=async roomCode=>{$("roomInput").value=roomCode;$("joinArea").classList.remove("hidden");await joinRoom();};
+const oldRender=render;
+render=function(){oldRender();$("hostReady").classList.toggle("hidden",!(role==="host"&&state&&state.guest_name&&!state.secret_set&&state.status!=="finished"));if($("readyBtn"))$("readyBtn").onclick=ready;};
+window.addEventListener("beforeunload",()=>{if(poll)clearInterval(poll)});
+</script>
+</body></html>
